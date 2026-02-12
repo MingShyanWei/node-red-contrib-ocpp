@@ -1,0 +1,43 @@
+{
+  "name": "node-red-contrib-ocpp",
+  "version": "1.0.0",
+  "description": "Node-RED nodes for OCPP (Open Charge Point Protocol) message handling via Redis Streams",
+  "keywords": [
+    "node-red",
+    "ocpp",
+    "ocpp1.6",
+    "ocpp2.0.1",
+    "ev-charging",
+    "redis-streams"
+  ],
+  "author": "OCPP WS Server Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/ocpp-ws-server"
+  },
+  "node-red": {
+    "version": ">=2.0.0",
+    "nodes": {
+      "ocpp-in": "nodes/ocpp-in.js",
+      "ocpp-out": "nodes/ocpp-out.js",
+      "ocpp-command": "nodes/ocpp-command.js",
+      "ocpp-config": "nodes/ocpp-config.js"
+    }
+  },
+  "dependencies": {
+    "ioredis": "^5.3.2"
+  },
+  "devDependencies": {
+    "node-red": "^3.0.0",
+    "node-red-node-test-helper": "^0.3.2",
+    "mocha": "^10.2.0",
+    "chai": "^4.3.7"
+  },
+  "scripts": {
+    "test": "mocha 'test/**/*_spec.js' --timeout 10000"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

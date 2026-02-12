@@ -1,0 +1,201 @@
+<script type="text/javascript">
+    RED.nodes.registerType('ocpp-command', {
+        category: 'OCPP',
+        color: '#FF9800',
+        defaults: {
+            name: { value: '' },
+            server: { value: '', type: 'ocpp-config', required: true },
+            command: { value: '' },
+            timeout: { value: 30000, validate: RED.validators.number() },
+            streamMaxLen: { value: 1000, validate: RED.validators.number() },
+            waitForResponse: { value: true },
+        },
+        inputs: 1,
+        outputs: 2,
+        outputLabels: ['sent', 'response/error'],
+        icon: 'font-awesome/fa-bolt',
+        paletteLabel: 'ocpp command',
+        label: function () {
+            if (this.command) {
+                return this.name || `ocpp ${this.command}`;
+            }
+            return this.name || 'ocpp command';
+        },
+        labelStyle: function () {
+            return this.name ? 'node_label_italic' : '';
+        },
+    });
+</script>
+
+<script type="text/html" data-template-name="ocpp-command">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-server"><i class="fa fa-server"></i> Server</label>
+        <input type="text" id="node-input-server">
+    </div>
+    <div class="form-row">
+        <label for="node-input-command"><i class="fa fa-terminal"></i> Command</label>
+        <select id="node-input-command">
+            <option value="">(set via msg.ocpp.command)</option>
+            <optgroup label="OCPP 1.6 & 2.0.1">
+                <option value="Reset">Reset</option>
+                <option value="UnlockConnector">UnlockConnector</option>
+                <option value="TriggerMessage">TriggerMessage</option>
+                <option value="ChangeAvailability">ChangeAvailability</option>
+                <option value="ClearCache">ClearCache</option>
+                <option value="GetConfiguration">GetConfiguration / GetVariables</option>
+                <option value="ChangeConfiguration">ChangeConfiguration / SetVariables</option>
+            </optgroup>
+            <optgroup label="OCPP 1.6">
+                <option value="RemoteStartTransaction">RemoteStartTransaction</option>
+                <option value="RemoteStopTransaction">RemoteStopTransaction</option>
+                <option value="ReserveNow">ReserveNow</option>
+                <option value="CancelReservation">CancelReservation</option>
+                <option value="UpdateFirmware">UpdateFirmware</option>
+                <option value="GetDiagnostics">GetDiagnostics</option>
+                <option value="SendLocalList">SendLocalList</option>
+                <option value="GetLocalListVersion">GetLocalListVersion</option>
+            </optgroup>
+            <optgroup label="OCPP 2.0.1">
+                <option value="RequestStartTransaction">RequestStartTransaction</option>
+                <option value="RequestStopTransaction">RequestStopTransaction</option>
+                <option value="SetVariables">SetVariables</option>
+                <option value="GetVariables">GetVariables</option>
+                <option value="GetBaseReport">GetBaseReport</option>
+                <option value="SetChargingProfile">SetChargingProfile</option>
+                <option value="ClearChargingProfile">ClearChargingProfile</option>
+                <option value="GetCompositeSchedule">GetCompositeSchedule</option>
+            </optgroup>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-timeout"><i class="fa fa-clock-o"></i> Timeout (ms)</label>
+        <input type="number" id="node-input-timeout" placeholder="30000">
+    </div>
+    <div class="form-row">
+        <label for="node-input-waitForResponse"><i class="fa fa-reply"></i> Wait Response</label>
+        <input type="checkbox" id="node-input-waitForResponse" style="width: auto; margin-left: 0;">
+        <span style="margin-left: 10px;">Wait for device response (enables second output)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-streamMaxLen"><i class="fa fa-list-ol"></i> Stream Max Len</label>
+        <input type="number" id="node-input-streamMaxLen" placeholder="1000">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ocpp-command">
+    <p>Sends CSMS-initiated commands to charging stations.</p>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>The command payload to send to the device.</dd>
+
+        <dt>ocpp.tenant <span class="property-type">string</span></dt>
+        <dd>Target operator/tenant identifier (required).</dd>
+
+        <dt>ocpp.deviceId <span class="property-type">string</span></dt>
+        <dd>Target charger/station ID (required).</dd>
+
+        <dt>ocpp.command <span class="property-type">string</span></dt>
+        <dd>Command action (overrides node config).</dd>
+
+        <dt>ocpp.messageId <span class="property-type">string</span></dt>
+        <dd>Custom message ID (auto-generated if not provided).</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <ol class="node-ports">
+        <li>Command Sent
+            <dl class="message-properties">
+                <dt>payload <span class="property-type">object</span></dt>
+                <dd>Original payload</dd>
+                <dt>ocpp.messageId <span class="property-type">string</span></dt>
+                <dd>Generated/provided message ID</dd>
+                <dt>ocpp.sentAt <span class="property-type">number</span></dt>
+                <dd>Timestamp when command was sent</dd>
+            </dl>
+        </li>
+        <li>Response/Error (when Wait Response is enabled)
+            <dl class="message-properties">
+                <dt>payload <span class="property-type">object</span></dt>
+                <dd>Response payload from device</dd>
+                <dt>ocpp.response <span class="property-type">boolean</span></dt>
+                <dd>True if this is a response</dd>
+                <dt>ocpp.error <span class="property-type">boolean</span></dt>
+                <dd>True if this is an error/timeout</dd>
+                <dt>ocpp.receivedAt <span class="property-type">number</span></dt>
+                <dd>Timestamp when response was received</dd>
+            </dl>
+        </li>
+    </ol>
+
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Command <span class="property-type">select</span></dt>
+        <dd>OCPP command to send. Can be overridden via <code>msg.ocpp.command</code>.</dd>
+
+        <dt>Timeout <span class="property-type">number</span></dt>
+        <dd>How long to wait for device response (ms).</dd>
+
+        <dt>Wait Response <span class="property-type">boolean</span></dt>
+        <dd>If enabled, waits for device response and outputs on second port.</dd>
+    </dl>
+
+    <h3>Common Commands</h3>
+    <table>
+        <tr><th>Command</th><th>Description</th></tr>
+        <tr><td>Reset</td><td>Reboot the charging station</td></tr>
+        <tr><td>RemoteStartTransaction</td><td>Start charging remotely (1.6)</td></tr>
+        <tr><td>RequestStartTransaction</td><td>Start charging remotely (2.0.1)</td></tr>
+        <tr><td>UnlockConnector</td><td>Unlock a connector</td></tr>
+        <tr><td>TriggerMessage</td><td>Request status update</td></tr>
+        <tr><td>ChangeAvailability</td><td>Set connector availability</td></tr>
+    </table>
+
+    <h3>Example: Remote Start</h3>
+    <pre>
+// For OCPP 1.6
+msg.ocpp = {
+    tenant: "operator1",
+    deviceId: "charger001",
+    command: "RemoteStartTransaction"
+};
+msg.payload = {
+    connectorId: 1,
+    idTag: "USER123"
+};
+return msg;
+
+// For OCPP 2.0.1
+msg.ocpp = {
+    tenant: "operator1",
+    deviceId: "station001",
+    command: "RequestStartTransaction"
+};
+msg.payload = {
+    evseId: 1,
+    idToken: {
+        idToken: "USER123",
+        type: "ISO14443"
+    }
+};
+return msg;
+    </pre>
+
+    <h3>Example: Reset</h3>
+    <pre>
+msg.ocpp = {
+    tenant: "operator1",
+    deviceId: "charger001",
+    command: "Reset"
+};
+msg.payload = {
+    type: "Soft"  // or "Hard"
+};
+return msg;
+    </pre>
+</script>

@@ -1,0 +1,131 @@
+<script type="text/javascript">
+    RED.nodes.registerType('ocpp-in', {
+        category: 'OCPP',
+        color: '#4CAF50',
+        defaults: {
+            name: { value: '' },
+            server: { value: '', type: 'ocpp-config', required: true },
+            blockTimeout: { value: 5000, validate: RED.validators.number() },
+            batchSize: { value: 10, validate: RED.validators.number() },
+            autoAck: { value: true },
+            normalizePayload: { value: true },
+            filterAction: { value: '' },
+        },
+        inputs: 0,
+        outputs: 1,
+        icon: 'font-awesome/fa-sign-in',
+        paletteLabel: 'ocpp in',
+        label: function () {
+            if (this.filterAction) {
+                return this.name || `ocpp in (${this.filterAction})`;
+            }
+            return this.name || 'ocpp in';
+        },
+        labelStyle: function () {
+            return this.name ? 'node_label_italic' : '';
+        },
+    });
+</script>
+
+<script type="text/html" data-template-name="ocpp-in">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-server"><i class="fa fa-server"></i> Server</label>
+        <input type="text" id="node-input-server">
+    </div>
+    <div class="form-row">
+        <label for="node-input-blockTimeout"><i class="fa fa-clock-o"></i> Block Timeout (ms)</label>
+        <input type="number" id="node-input-blockTimeout" placeholder="5000">
+    </div>
+    <div class="form-row">
+        <label for="node-input-batchSize"><i class="fa fa-list"></i> Batch Size</label>
+        <input type="number" id="node-input-batchSize" placeholder="10">
+    </div>
+    <div class="form-row">
+        <label for="node-input-autoAck"><i class="fa fa-check"></i> Auto Acknowledge</label>
+        <input type="checkbox" id="node-input-autoAck" style="width: auto; margin-left: 0;">
+        <span style="margin-left: 10px;">Automatically ACK messages after processing</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-normalizePayload"><i class="fa fa-exchange"></i> Normalize</label>
+        <input type="checkbox" id="node-input-normalizePayload" style="width: auto; margin-left: 0;">
+        <span style="margin-left: 10px;">Convert OCPP 1.6/2.0.1 to unified format</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-filterAction"><i class="fa fa-filter"></i> Filter Action</label>
+        <input type="text" id="node-input-filterAction" placeholder="(all actions)">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ocpp-in">
+    <p>Receives OCPP messages from charging stations via Redis Streams.</p>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>The OCPP message payload (normalized if enabled).</dd>
+
+        <dt>ocpp <span class="property-type">object</span></dt>
+        <dd>OCPP message metadata:
+            <ul>
+                <li><code>messageId</code> - Unique message ID</li>
+                <li><code>action</code> - OCPP action (e.g., BootNotification, Heartbeat)</li>
+                <li><code>version</code> - OCPP version (1.6 or 2.0.1)</li>
+                <li><code>tenant</code> - Operator/tenant identifier</li>
+                <li><code>deviceId</code> - Charger/station ID</li>
+                <li><code>identity</code> - Combined tenant:deviceId</li>
+                <li><code>timestamp</code> - Message timestamp</li>
+                <li><code>streamId</code> - Redis Stream message ID</li>
+                <li><code>_original</code> - Original payload before normalization</li>
+            </ul>
+        </dd>
+    </dl>
+
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Server <span class="property-type">ocpp-config</span></dt>
+        <dd>The OCPP configuration node with Redis connection settings.</dd>
+
+        <dt>Block Timeout <span class="property-type">number</span></dt>
+        <dd>How long to wait (ms) for new messages before checking again.</dd>
+
+        <dt>Batch Size <span class="property-type">number</span></dt>
+        <dd>Maximum number of messages to read per batch.</dd>
+
+        <dt>Auto Acknowledge <span class="property-type">boolean</span></dt>
+        <dd>If enabled, messages are automatically acknowledged after being sent.
+        Disable if you need manual control over acknowledgment.</dd>
+
+        <dt>Normalize <span class="property-type">boolean</span></dt>
+        <dd>If enabled, converts OCPP 1.6 and 2.0.1 messages to a unified format.
+        This allows your flow to handle both versions with the same logic.</dd>
+
+        <dt>Filter Action <span class="property-type">string</span></dt>
+        <dd>Optional. Only output messages with this action name.
+        Leave empty to receive all actions.</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>This node reads from the <code>ws:inbound</code> Redis Stream using consumer groups,
+    allowing multiple Node-RED instances to share the message load.</p>
+
+    <h3>Supported Actions</h3>
+    <p>Common OCPP actions that can be filtered:</p>
+    <ul>
+        <li><code>BootNotification</code></li>
+        <li><code>Heartbeat</code></li>
+        <li><code>StatusNotification</code></li>
+        <li><code>Authorize</code></li>
+        <li><code>StartTransaction</code> / <code>TransactionEvent</code></li>
+        <li><code>StopTransaction</code></li>
+        <li><code>MeterValues</code></li>
+    </ul>
+
+    <h3>Example Flow</h3>
+    <pre>
+[ocpp in] → [switch (by action)] → [handler] → [ocpp out]
+    </pre>
+</script>

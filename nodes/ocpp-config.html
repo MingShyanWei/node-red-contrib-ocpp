@@ -1,0 +1,85 @@
+<script type="text/javascript">
+    RED.nodes.registerType('ocpp-config', {
+        category: 'config',
+        defaults: {
+            name: { value: '' },
+            host: { value: 'localhost', required: true },
+            port: { value: 6379, required: true, validate: RED.validators.number() },
+            db: { value: 0, validate: RED.validators.number() },
+            consumerGroup: { value: 'biz-workers', required: true },
+            consumerName: { value: '' },
+        },
+        credentials: {
+            password: { type: 'password' },
+        },
+        label: function () {
+            return this.name || `${this.host}:${this.port}`;
+        },
+    });
+</script>
+
+<script type="text/html" data-template-name="ocpp-config">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-config-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-host"><i class="fa fa-server"></i> Host</label>
+        <input type="text" id="node-config-input-host" placeholder="localhost">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-port"><i class="fa fa-plug"></i> Port</label>
+        <input type="number" id="node-config-input-port" placeholder="6379">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-password"><i class="fa fa-lock"></i> Password</label>
+        <input type="password" id="node-config-input-password" placeholder="(optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-db"><i class="fa fa-database"></i> DB</label>
+        <input type="number" id="node-config-input-db" placeholder="0">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-consumerGroup"><i class="fa fa-users"></i> Consumer Group</label>
+        <input type="text" id="node-config-input-consumerGroup" placeholder="biz-workers">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-consumerName"><i class="fa fa-user"></i> Consumer Name</label>
+        <input type="text" id="node-config-input-consumerName" placeholder="(auto-generated)">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ocpp-config">
+    <p>Configuration node for OCPP Redis connection.</p>
+
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Host <span class="property-type">string</span></dt>
+        <dd>Redis server hostname or IP address.</dd>
+
+        <dt>Port <span class="property-type">number</span></dt>
+        <dd>Redis server port (default: 6379).</dd>
+
+        <dt>Password <span class="property-type">string</span></dt>
+        <dd>Optional Redis password for authentication.</dd>
+
+        <dt>DB <span class="property-type">number</span></dt>
+        <dd>Redis database number (default: 0).</dd>
+
+        <dt>Consumer Group <span class="property-type">string</span></dt>
+        <dd>Redis Streams consumer group name (default: biz-workers).</dd>
+
+        <dt>Consumer Name <span class="property-type">string</span></dt>
+        <dd>Consumer name within the group. Auto-generated if empty.</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>This configuration node is shared by OCPP input and output nodes.
+    It manages the Redis connection used for OCPP message streams.</p>
+
+    <h3>Redis Streams</h3>
+    <ul>
+        <li><code>ws:inbound</code> - Inbound messages from charging stations</li>
+        <li><code>ws:out:{tenant}:{deviceId}</code> - Outbound messages to devices</li>
+    </ul>
+</script>

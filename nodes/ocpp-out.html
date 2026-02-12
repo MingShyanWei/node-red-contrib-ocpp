@@ -1,0 +1,129 @@
+<script type="text/javascript">
+    RED.nodes.registerType('ocpp-out', {
+        category: 'OCPP',
+        color: '#2196F3',
+        defaults: {
+            name: { value: '' },
+            server: { value: '', type: 'ocpp-config', required: true },
+            denormalizePayload: { value: true },
+            autoAck: { value: true },
+            streamMaxLen: { value: 1000, validate: RED.validators.number() },
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: 'font-awesome/fa-sign-out',
+        paletteLabel: 'ocpp out',
+        label: function () {
+            return this.name || 'ocpp out';
+        },
+        labelStyle: function () {
+            return this.name ? 'node_label_italic' : '';
+        },
+        align: 'right',
+    });
+</script>
+
+<script type="text/html" data-template-name="ocpp-out">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-server"><i class="fa fa-server"></i> Server</label>
+        <input type="text" id="node-input-server">
+    </div>
+    <div class="form-row">
+        <label for="node-input-denormalizePayload"><i class="fa fa-exchange"></i> Denormalize</label>
+        <input type="checkbox" id="node-input-denormalizePayload" style="width: auto; margin-left: 0;">
+        <span style="margin-left: 10px;">Convert unified format back to OCPP version</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-autoAck"><i class="fa fa-check"></i> Auto ACK</label>
+        <input type="checkbox" id="node-input-autoAck" style="width: auto; margin-left: 0;">
+        <span style="margin-left: 10px;">Acknowledge inbound message after response</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-streamMaxLen"><i class="fa fa-list-ol"></i> Stream Max Len</label>
+        <input type="number" id="node-input-streamMaxLen" placeholder="1000">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ocpp-out">
+    <p>Sends OCPP responses back to charging stations via Redis Streams.</p>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>The response payload to send back to the device.</dd>
+
+        <dt>ocpp <span class="property-type">object</span></dt>
+        <dd>OCPP metadata from the input node (required):
+            <ul>
+                <li><code>messageId</code> - Original message ID (required)</li>
+                <li><code>action</code> - OCPP action for denormalization</li>
+                <li><code>version</code> - OCPP version for denormalization</li>
+                <li><code>tenant</code> - Operator/tenant identifier (required)</li>
+                <li><code>deviceId</code> - Charger/station ID (required)</li>
+                <li><code>streamId</code> - For auto-acknowledge</li>
+            </ul>
+        </dd>
+
+        <dt>ocpp.error <span class="property-type">boolean</span></dt>
+        <dd>If true, sends an error response instead of a normal response.</dd>
+
+        <dt>ocpp.errorCode <span class="property-type">string</span></dt>
+        <dd>OCPP error code (e.g., InternalError, NotImplemented).</dd>
+
+        <dt>ocpp.errorDescription <span class="property-type">string</span></dt>
+        <dd>Human-readable error description.</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <p>The message is passed through unchanged after sending the response.</p>
+
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Server <span class="property-type">ocpp-config</span></dt>
+        <dd>The OCPP configuration node with Redis connection settings.</dd>
+
+        <dt>Denormalize <span class="property-type">boolean</span></dt>
+        <dd>If enabled, converts unified format back to OCPP 1.6 or 2.0.1
+        based on the original message version.</dd>
+
+        <dt>Auto ACK <span class="property-type">boolean</span></dt>
+        <dd>If enabled and streamId is present, acknowledges the original
+        inbound message after sending the response.</dd>
+
+        <dt>Stream Max Len <span class="property-type">number</span></dt>
+        <dd>Maximum length of the outbound stream (older messages are trimmed).</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>This node sends responses to the device-specific outbound stream:
+    <code>ws:out:{tenant}:{deviceId}</code></p>
+
+    <p>The WebSocket server reads from this stream and forwards the response
+    to the connected charging station.</p>
+
+    <h3>Error Responses</h3>
+    <p>To send an error response, set <code>msg.ocpp.error = true</code>:</p>
+    <pre>
+msg.ocpp.error = true;
+msg.ocpp.errorCode = "NotImplemented";
+msg.ocpp.errorDescription = "This action is not supported";
+return msg;
+    </pre>
+
+    <h3>Example Flow</h3>
+    <pre>
+[ocpp in] → [handler function] → [ocpp out]
+
+// Handler function example:
+msg.payload = {
+    status: "Accepted",
+    currentTime: new Date().toISOString(),
+    interval: 300
+};
+return msg;
+    </pre>
+</script>
